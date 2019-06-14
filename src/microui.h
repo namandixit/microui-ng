@@ -90,7 +90,9 @@ enum {
   MU_OPT_POPUP        = (1 << 10),
   MU_OPT_CLOSED       = (1 << 11),
   MU_OPT_EXPANDED     = (1 << 12),
-  MU_OPT_NODRAG       = (1 << 13)
+  MU_OPT_NODRAG       = (1 << 13),
+  MU_OPT_ALIGNTOP     = (1 << 14),
+  MU_OPT_ALIGNBOTTOM  = (1 << 15)
 };
 
 enum {
