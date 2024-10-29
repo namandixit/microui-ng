@@ -190,6 +190,11 @@ struct mu_Context {
   mu_Container *scroll_target;
   char number_edit_buf[MU_MAX_FMT];
   mu_Id number_edit;
+
+  int text_edit_enable;
+  mu_Id text_edit_last_focus;
+  mu_Rect text_edit_rect;
+  int text_edit_cursor_relative_to_rect;
   /* stacks */
   mu_stack(mu_Command, MU_COMMANDLIST_SIZE) command_list;
   mu_stack(char, MU_COMMANDTEXT_SIZE) command_txt;

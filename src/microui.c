@@ -787,6 +787,10 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, mu_Id id, mu_Rect r,
   mu_update_control(ctx, id, r, opt | MU_OPT_HOLDFOCUS);
 
   if (ctx->focus == id) {
+    ctx->text_edit_enable = 1;
+    ctx->text_edit_last_focus = id;
+    ctx->text_edit_rect = r;
+
     /* handle text input */
     int len = strlen(buf);
     int n = mu_min(bufsz - len - 1, (int) strlen(ctx->input_text));
@@ -808,6 +812,8 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, mu_Id id, mu_Rect r,
       mu_set_focus(ctx, 0);
       res |= MU_RES_SUBMIT;
     }
+  } else if (ctx->text_edit_last_focus == id) {
+    ctx->text_edit_enable = 0;
   }
 
   /* draw */
@@ -816,6 +822,7 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, mu_Id id, mu_Rect r,
     mu_Color color = ctx->style->colors[MU_COLOR_TEXT];
     mu_Font font = ctx->style->font;
     int textw = ctx->text_width(font, buf, -1);
+    ctx->text_edit_cursor_relative_to_rect = textw;
     int texth = ctx->text_height(font);
     int ofx = r.w - ctx->style->padding - textw - 1;
     int textx = r.x + mu_min(ofx, ctx->style->padding);
