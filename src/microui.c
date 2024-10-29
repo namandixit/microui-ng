@@ -89,7 +89,8 @@ mu_Rect mu_rect(int x, int y, int w, int h) {
 
 mu_Color mu_color(int r, int g, int b, int a) {
   mu_Color res;
-  res.r = r; res.g = g; res.b = b; res.a = a;
+  res.r = (unsigned char)r; res.g = (unsigned char)g;
+  res.b = (unsigned char)b; res.a = (unsigned char)a;
   return res;
 }
 
@@ -132,7 +133,7 @@ void mu_init(mu_Context *ctx) {
   ctx->draw_frame = draw_frame;
   ctx->_style = default_style;
   ctx->style = &ctx->_style;
-  ctx->resizing_id = -1;
+  ctx->resizing_id = (mu_Id)-1;
 }
 
 
@@ -192,7 +193,7 @@ void mu_end(mu_Context *ctx) {
 
   /* sort root containers by zindex */
   n = ctx->root_list.idx;
-  qsort(ctx->root_list.items, n, sizeof(mu_Container*), compare_zindex);
+  qsort(ctx->root_list.items, (size_t)n, sizeof(mu_Container*), compare_zindex);
 
   /* set root container jump commands */
   for (i = 0; i < n; i++) {
@@ -333,7 +334,7 @@ static mu_Container* get_container(mu_Context *ctx, mu_Id id, int opt) {
 
 
 mu_Container* mu_get_container(mu_Context *ctx, const char *name) {
-  mu_Id id = mu_get_id(ctx, name, strlen(name));
+  mu_Id id = mu_get_id(ctx, name, (int)strlen(name));
   return get_container(ctx, id, 0);
 }
 
@@ -417,10 +418,10 @@ void mu_input_keyup(mu_Context *ctx, int key) {
 
 
 void mu_input_text(mu_Context *ctx, const char *text) {
-  int len = strlen(ctx->input_text);
-  int size = strlen(text) + 1;
+  int len = (int)strlen(ctx->input_text);
+  int size = (int)strlen(text) + 1;
   expect(len + size <= (int) sizeof(ctx->input_text));
-  memcpy(ctx->input_text + len, text, size);
+  memcpy(ctx->input_text + len, text, (size_t)size);
   ctx->input_text_written += (size-1);
 }
 
@@ -514,8 +515,8 @@ void mu_draw_text(mu_Context *ctx, mu_Font font, const char *str, int len,
   if (clipped == MU_CLIP_ALL ) { return; }
   if (clipped == MU_CLIP_PART) { mu_set_clip(ctx, mu_get_clip_rect(ctx)); }
   /* add command */
-  if (len < 0) { len = strlen(str); }
-  cmd = mu_push_command(ctx, MU_COMMAND_TEXT, sizeof(mu_TextCommand) + len);
+  if (len < 0) { len = (int)strlen(str); }
+  cmd = mu_push_command(ctx, MU_COMMAND_TEXT, (int)sizeof(mu_TextCommand) + len);
   cmd->text.str = push_command_txt(ctx, str, len);
   cmd->text.pos = pos;
   cmd->text.color = color;
@@ -570,7 +571,7 @@ void mu_layout_row(mu_Context *ctx, int items, const int *widths, int height) {
   mu_Layout *layout = get_layout(ctx);
   if (widths) {
     expect(items <= MU_MAX_WIDTHS);
-    memcpy(layout->widths, widths, items * sizeof(widths[0]));
+    memcpy(layout->widths, widths, (size_t)items * sizeof(widths[0]));
   }
   layout->items = items;
   layout->position = mu_vec2(layout->indent, layout->next_row);
@@ -733,12 +734,12 @@ void mu_text(mu_Context *ctx, const char *text) {
     do {
       const char* word = p;
       while (*p && *p != ' ' && *p != '\n') { p++; }
-      w += ctx->text_width(font, word, p - word);
+      w += ctx->text_width(font, word, (int)(p - word));
       if (w > r.w && end != start) { break; }
       w += ctx->text_width(font, p, 1);
       end = p++;
     } while (*end && *end != '\n');
-    mu_draw_text(ctx, font, start, end - start, mu_vec2(r.x, r.y), color);
+    mu_draw_text(ctx, font, start, (int)(end - start), mu_vec2(r.x, r.y), color);
     p = end + 1;
   } while (*end);
   mu_layout_end_column(ctx);
@@ -752,7 +753,7 @@ void mu_label(mu_Context *ctx, const char *text) {
 
 int mu_button_ex(mu_Context *ctx, const char *label, int icon, int opt) {
   int res = 0;
-  mu_Id id = label ? mu_get_id(ctx, label, strlen(label))
+  mu_Id id = label ? mu_get_id(ctx, label, (int)strlen(label))
                    : mu_get_id(ctx, &icon, sizeof(icon));
   mu_Rect r = mu_layout_next(ctx);
   mu_update_control(ctx, id, r, opt);
@@ -802,15 +803,15 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
     ctx->text_edit_rect = r;
 
     /* handle text input */
-    int len = strlen(buf);
+    int len = (int)strlen(buf);
     int n = mu_min(bufsz - len - 1, (int) strlen(ctx->input_text));
     int i = *index;
     int needMove = len - i;
     if (n > 0) {
       if (needMove > 0) {
-        memmove(buf + i + n, buf + i, needMove);
+        memmove(buf + i + n, buf + i, (size_t)needMove);
       }
-      memcpy(buf + i, ctx->input_text, n);
+      memcpy(buf + i, ctx->input_text, (size_t)n);
       len += n;
       buf[len] = '\0';
       res |= MU_RES_CHANGE;
@@ -877,13 +878,13 @@ static int number_textbox(mu_Context *ctx, mu_Real *value, int *index, mu_Rect r
       ctx->hover == id
   ) {
     ctx->number_edit = id;
-    sprintf(ctx->number_edit_buf, MU_REAL_FMT, *value);
+    sprintf(ctx->number_edit_buf, MU_REAL_FMT, (double)*value);
   }
   if (ctx->number_edit == id) {
     int res = mu_textbox_raw(
       ctx, ctx->number_edit_buf, sizeof(ctx->number_edit_buf), index, id, r, 0);
     if (res & MU_RES_SUBMIT || ctx->focus != id) {
-      *value = strtod(ctx->number_edit_buf, NULL);
+      *value = (mu_Real)strtod(ctx->number_edit_buf, NULL);
       ctx->number_edit = 0;
     } else {
       return 1;
@@ -920,8 +921,8 @@ int mu_slider_ex(mu_Context *ctx, mu_Real *value, int *index, mu_Real low, mu_Re
   if (ctx->focus == id &&
       (ctx->mouse_down | ctx->mouse_pressed) == MU_MOUSE_LEFT)
   {
-    v = low + (ctx->mouse_pos.x - base.x) * (high - low) / base.w;
-    if (step) { v = (int)(v / step + (v < 0 ? -0.5 : 0.5)) * step; }
+    v = low + (mu_Real)(ctx->mouse_pos.x - base.x) * (high - low) / (mu_Real)base.w;
+    if ((int)step) { v = (mu_Real)((int)(v / step + (v < 0 ? -0.5 : 0.5))) * step; }
   }
   /* clamp and store value, update res */
   *value = v = mu_clamp(v, low, high);
@@ -931,11 +932,11 @@ int mu_slider_ex(mu_Context *ctx, mu_Real *value, int *index, mu_Real low, mu_Re
   mu_draw_control_frame(ctx, id, base, MU_COLOR_BASE, opt);
   /* draw thumb */
   w = ctx->style->thumb_size;
-  x = (v - low) * (base.w - w) / (high - low);
+  x = (int)(v - low) * (base.w - w) / (int)(high - low);
   thumb = mu_rect(base.x + x, base.y, w, base.h);
   mu_draw_control_frame(ctx, id, thumb, MU_COLOR_BUTTON, opt);
   /* draw text  */
-  sprintf(buf, fmt, v);
+  sprintf(buf, fmt, (double)v);
   mu_draw_control_text(ctx, buf, base, MU_COLOR_TEXT, opt);
 
   return res;
@@ -959,7 +960,7 @@ int mu_number_ex(mu_Context *ctx, mu_Real *value, int *index, mu_Real step,
 
   /* handle input */
   if (ctx->focus == id && ctx->mouse_down == MU_MOUSE_LEFT) {
-    *value += ctx->mouse_delta.x * step;
+    *value += (mu_Real)ctx->mouse_delta.x * step;
   }
   /* set flag if value changed */
   if (*value != last) { res |= MU_RES_CHANGE; }
@@ -967,7 +968,7 @@ int mu_number_ex(mu_Context *ctx, mu_Real *value, int *index, mu_Real step,
   /* draw base */
   mu_draw_control_frame(ctx, id, base, MU_COLOR_BASE, opt);
   /* draw text  */
-  sprintf(buf, fmt, *value);
+  sprintf(buf, fmt, (double)*value);
   mu_draw_control_text(ctx, buf, base, MU_COLOR_TEXT, opt);
 
   return res;
@@ -977,7 +978,7 @@ int mu_number_ex(mu_Context *ctx, mu_Real *value, int *index, mu_Real step,
 static int header(mu_Context *ctx, const char *label, int istreenode, int opt) {
   mu_Rect r;
   int active, expanded;
-  mu_Id id = mu_get_id(ctx, label, strlen(label));
+  mu_Id id = mu_get_id(ctx, label, (int)strlen(label));
   int idx = mu_pool_get(ctx, ctx->treenode_pool, MU_TREENODEPOOL_SIZE, id);
   int width = -1;
   mu_layout_row(ctx, 1, &width, 0);
@@ -1133,7 +1134,7 @@ static void end_root_container(mu_Context *ctx) {
 
 int mu_begin_window_ex(mu_Context *ctx, const char *title, mu_Rect rect, int opt) {
   mu_Rect body;
-  mu_Id id = mu_get_id(ctx, title, strlen(title));
+  mu_Id id = mu_get_id(ctx, title, (int)strlen(title));
   mu_Container *cnt = get_container(ctx, id, opt);
   if (!cnt || !cnt->open) { return 0; }
   push(ctx->id_stack, id);
@@ -1201,7 +1202,7 @@ int mu_begin_window_ex(mu_Context *ctx, const char *title, mu_Rect rect, int opt
     }
     /* if the window of `resizing_id` WAS focused but NOW not */
     else if (ctx->resizing_id == id) {
-      ctx->resizing_id = -1;
+      ctx->resizing_id = (mu_Id)-1;
     }
   }
 
@@ -1253,7 +1254,7 @@ void mu_end_popup(mu_Context *ctx) {
 
 void mu_begin_panel_ex(mu_Context *ctx, const char *name, int opt) {
   mu_Container *cnt;
-  mu_push_id(ctx, name, strlen(name));
+  mu_push_id(ctx, name, (int)strlen(name));
   cnt = get_container(ctx, ctx->last_id, opt);
   cnt->rect = mu_layout_next(ctx);
   if (~opt & MU_OPT_NOFRAME) {
