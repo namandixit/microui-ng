@@ -39,6 +39,7 @@ enum {
   MU_COMMAND_JUMP = 1,
   MU_COMMAND_CLIP,
   MU_COMMAND_RECT,
+  MU_COMMAND_IMAGE,
   MU_COMMAND_TEXT,
   MU_COMMAND_ICON,
   MU_COMMAND_MAX
@@ -127,6 +128,7 @@ typedef struct { int type; } mu_BaseCommand;
 typedef struct { int type; mu_Command *dst; } mu_JumpCommand;
 typedef struct { int type; mu_Rect rect; } mu_ClipCommand;
 typedef struct { int type; mu_Rect rect; mu_Color color; } mu_RectCommand;
+typedef struct { int type; mu_Rect rect; void *framebuffer; } mu_ImageCommand;
 typedef struct { int type; mu_Vec2 pos; mu_Color color; mu_Font font; char *str; } mu_TextCommand;
 typedef struct { int type; mu_Rect rect; int id; mu_Color color; } mu_IconCommand;
 
@@ -135,6 +137,7 @@ union mu_Command {
   mu_JumpCommand jump;
   mu_ClipCommand clip;
   mu_RectCommand rect;
+  mu_ImageCommand image;
   mu_TextCommand text;
   mu_IconCommand icon;
 };
@@ -265,6 +268,7 @@ mu_Command* mu_push_command(mu_Context *ctx, int type, int size);
 int mu_next_command(mu_Context *ctx, mu_Command **cmd);
 void mu_set_clip(mu_Context *ctx, mu_Rect rect);
 void mu_draw_rect(mu_Context *ctx, mu_Rect rect, mu_Color color);
+void mu_draw_image(mu_Context *ctx, mu_Rect rect, void* framebuffer);
 void mu_draw_box(mu_Context *ctx, mu_Rect rect, mu_Color color);
 void mu_draw_text(mu_Context *ctx, mu_Font font, const char *str, int len, mu_Vec2 pos, mu_Color color);
 void mu_draw_icon(mu_Context *ctx, int id, mu_Rect rect, mu_Color color);
