@@ -220,6 +220,7 @@ struct mu_Context {
   int key_pressed;
   char input_text[32];
   int  input_text_written;
+  int crc;
   /* resize state */
   mu_Id resizing_id;
   mu_Vec2 resize_cursor_pos;
