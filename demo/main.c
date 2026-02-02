@@ -23,6 +23,7 @@ static void test_window(mu_Context *ctx) {
     win->rect.w = mu_max(win->rect.w, 240);
     win->rect.h = mu_max(win->rect.h, 300);
 
+    mu_progressbar(ctx, bg[0] / 255.0f);
     /* window info */
     if (mu_header(ctx, "Window Info")) {
       mu_Container *win = mu_get_current_container(ctx);
