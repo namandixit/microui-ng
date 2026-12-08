@@ -455,6 +455,10 @@ static int compute_command_crc(mu_Context *ctx) {
         hash(&crc, &cmd->rect.rect, (int)sizeof(cmd->rect.rect));
         hash(&crc, &cmd->rect.color, (int)sizeof(cmd->rect.color));
         break;
+      case MU_COMMAND_IMAGE:
+        hash(&crc, &cmd->image.rect, (int)sizeof(cmd->image.rect));
+        hash(&crc, &cmd->image.framebuffer, (int)sizeof(cmd->image.framebuffer));
+        break;
       case MU_COMMAND_TEXT: {
         int len = (int)strlen(cmd->text.str);
         hash(&crc, &cmd->text.font, (int)sizeof(cmd->text.font));
