@@ -15,7 +15,7 @@ main loop:
   call `mu_begin()`
   process ui
   call `mu_end()`
-  iterate commands using `mu_command_next()`
+  iterate commands using `mu_next_command()`
 ```
 
 ## Getting Started
@@ -98,16 +98,19 @@ to `NULL`. It is safe to iterate through the commands list any number of times:
 ```c
 mu_Command *cmd = NULL;
 while (mu_next_command(ctx, &cmd)) {
-  if (cmd->type == MU_COMMAND_TEXT) {
-    render_text(cmd->text.font, cmd->text.text, cmd->text.pos.x, cmd->text.pos.y, cmd->text.color);
+  if (cmd->base.type == MU_COMMAND_TEXT) {
+    render_text(cmd->text.font, cmd->text.str, cmd->text.pos.x, cmd->text.pos.y, cmd->text.color);
   }
-  if (cmd->type == MU_COMMAND_RECT) {
+  if (cmd->base.type == MU_COMMAND_RECT) {
     render_rect(cmd->rect.rect, cmd->rect.color);
   }
-  if (cmd->type == MU_COMMAND_ICON) {
+  if (cmd->base.type == MU_COMMAND_IMAGE) {
+    render_image(cmd->image.rect, cmd->image.framebuffer);
+  }
+  if (cmd->base.type == MU_COMMAND_ICON) {
     render_icon(cmd->icon.id, cmd->icon.rect, cmd->icon.color);
   }
-  if (cmd->type == MU_COMMAND_CLIP) {
+  if (cmd->base.type == MU_COMMAND_CLIP) {
     set_clip_rect(cmd->clip.rect);
   }
 }
@@ -115,6 +118,31 @@ while (mu_next_command(ctx, &cmd)) {
 
 See the [`demo`](../demo) directory for a usage example.
 
+A couple of pointers:
+* When microui wants you to "clear" the clip rectangle, it will 
+  send a MU_COMMAND_CLIP where the rectangle width and height are
+  0x1000000. Depending on your rendering backend, simply passing this
+  through may or may not work. If the demo screen looks garbled, try
+  telling your backend to explicitly unset the clip rectangle. For
+  example, using the SDL Rendering API, the call would be
+  `SDL_RenderSetClipRect(renderer, NULL);`
+* MU_COMMAND_RECT expects you to draw a filled rectangle, not just
+  an outline.
+* MU_COMMAND_ICON expects you to place the icon within the center
+  of the provided rect.
+
+## When to render
+The developer determines when it is time to render/draw the commands to the
+actual framebuffer. This can be done on every loop iteration, which is typical
+for fast response applications such as video games. However, for simple point
+and click UIs; drawing only when a change occured can be much more efficient. As
+such, microUI keeps a checksum (crc) of the resolved command list. During
+`mu_end()`, a hash is computed across the final commands in render order and
+stored in `ctx->crc`. This provides a deterministic number for each draw list. If
+you want to know if something new in the draw list has occured, you can simply
+store the previous crc in your application and check that against `ctx->crc`.
+
+See the [`demo`](../demo) directory for a usage example.
 
 ## Layout System
 The layout system is primarily based around *rows* — Each row
@@ -140,7 +168,7 @@ most the row and a larger button at the right, we could do the following:
 ```c
 mu_layout_row(ctx, 3, (int[]) { 30, -90, -1 }, 0);
 mu_button(ctx, "X");
-mu_textbox(ctx, buf, sizeof(buf));
+mu_textbox(ctx, buf, sizeof(buf), &idx);
 mu_button(ctx, "Submit");
 ```
 
@@ -151,7 +179,7 @@ not been called:
 ```c
 mu_layout_row(ctx, 0, NULL, 0);
 mu_layout_width(ctx, -90);
-mu_textbox(ctx, buf, sizeof(buf));
+mu_textbox(ctx, buf, sizeof(buf), &idx);
 mu_layout_width(ctx, -1);
 mu_button(ctx, "Submit");
 ```
