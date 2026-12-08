@@ -158,6 +158,9 @@ static int compare_zindex(const void *a, const void *b) {
 }
 
 
+static int compute_command_crc(mu_Context *ctx);
+
+
 void mu_end(mu_Context *ctx) {
   int i, n;
   /* check stacks */
@@ -218,6 +221,8 @@ void mu_end(mu_Context *ctx) {
       cnt->tail->jump.dst = ctx->command_list.items + ctx->command_list.idx;
     }
   }
+
+  ctx->crc = compute_command_crc(ctx);
 }
 
 
@@ -435,10 +440,36 @@ void mu_input_text(mu_Context *ctx, const char *text) {
 /*============================================================================
 ** commandlist
 **============================================================================*/
-static void roll_crc(mu_Context *ctx, mu_Command* cmd, int size) {
-  mu_Id cmdhash = 0;
-  hash(&cmdhash, cmd, size);
-  ctx->crc ^= cmdhash;
+static int compute_command_crc(mu_Context *ctx) {
+  mu_Id crc = HASH_INITIAL;
+  mu_Command *cmd = NULL;
+  while (mu_next_command(ctx, &cmd)) {
+    hash(&crc, &cmd->base.type, (int)sizeof(cmd->base.type));
+    switch (cmd->base.type) {
+      case MU_COMMAND_CLIP:
+        hash(&crc, &cmd->clip.rect, (int)sizeof(cmd->clip.rect));
+        break;
+      case MU_COMMAND_RECT:
+        hash(&crc, &cmd->rect.rect, (int)sizeof(cmd->rect.rect));
+        hash(&crc, &cmd->rect.color, (int)sizeof(cmd->rect.color));
+        break;
+      case MU_COMMAND_TEXT: {
+        int len = (int)strlen(cmd->text.str);
+        hash(&crc, &cmd->text.font, (int)sizeof(cmd->text.font));
+        hash(&crc, &cmd->text.pos, (int)sizeof(cmd->text.pos));
+        hash(&crc, &cmd->text.color, (int)sizeof(cmd->text.color));
+        hash(&crc, &len, (int)sizeof(len));
+        hash(&crc, cmd->text.str, len);
+        break;
+      }
+      case MU_COMMAND_ICON:
+        hash(&crc, &cmd->icon.rect, (int)sizeof(cmd->icon.rect));
+        hash(&crc, &cmd->icon.id, (int)sizeof(cmd->icon.id));
+        hash(&crc, &cmd->icon.color, (int)sizeof(cmd->icon.color));
+        break;
+    }
+  }
+  return (int)crc;
 }
 
 
@@ -449,7 +480,6 @@ mu_Command* mu_push_command(mu_Context *ctx, int type, int size) {
   cmd = ctx->command_list.items + ctx->command_list.idx;
   cmd->base.type = type;
   ctx->command_list.idx += 1;
-  roll_crc(ctx, cmd, sizeof(*cmd));
   return cmd;
 }
 
