@@ -177,8 +177,10 @@ static void style_window(mu_Context *ctx) {
     { "base:",         MU_COLOR_BASE        },
     { "basehover:",    MU_COLOR_BASEHOVER   },
     { "basefocus:",    MU_COLOR_BASEFOCUS   },
-    { "scrollbase:",   MU_COLOR_SCROLLBASE  },
-    { "scrollthumb:",  MU_COLOR_SCROLLTHUMB },
+    { "scrollbase:",    MU_COLOR_SCROLLBASE    },
+    { "scrollthumb:",   MU_COLOR_SCROLLTHUMB   },
+    { "progressbase:",  MU_COLOR_PROGRESSBASE  },
+    { "progressthumb:", MU_COLOR_PROGRESSTHUMB },
     { NULL }
   };
 

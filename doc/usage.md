@@ -104,6 +104,9 @@ while (mu_next_command(ctx, &cmd)) {
   if (cmd->base.type == MU_COMMAND_RECT) {
     render_rect(cmd->rect.rect, cmd->rect.color);
   }
+  if (cmd->base.type == MU_COMMAND_IMAGE) {
+    render_image(cmd->image.rect, cmd->image.framebuffer);
+  }
   if (cmd->base.type == MU_COMMAND_ICON) {
     render_icon(cmd->icon.id, cmd->icon.rect, cmd->icon.color);
   }
