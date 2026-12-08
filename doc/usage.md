@@ -98,16 +98,16 @@ to `NULL`. It is safe to iterate through the commands list any number of times:
 ```c
 mu_Command *cmd = NULL;
 while (mu_next_command(ctx, &cmd)) {
-  if (cmd->type == MU_COMMAND_TEXT) {
-    render_text(cmd->text.font, cmd->text.text, cmd->text.pos.x, cmd->text.pos.y, cmd->text.color);
+  if (cmd->base.type == MU_COMMAND_TEXT) {
+    render_text(cmd->text.font, cmd->text.str, cmd->text.pos.x, cmd->text.pos.y, cmd->text.color);
   }
-  if (cmd->type == MU_COMMAND_RECT) {
+  if (cmd->base.type == MU_COMMAND_RECT) {
     render_rect(cmd->rect.rect, cmd->rect.color);
   }
-  if (cmd->type == MU_COMMAND_ICON) {
+  if (cmd->base.type == MU_COMMAND_ICON) {
     render_icon(cmd->icon.id, cmd->icon.rect, cmd->icon.color);
   }
-  if (cmd->type == MU_COMMAND_CLIP) {
+  if (cmd->base.type == MU_COMMAND_CLIP) {
     set_clip_rect(cmd->clip.rect);
   }
 }
@@ -121,12 +121,11 @@ The developer determines when it is time to render/draw the commands to the
 actual framebuffer. This can be done on every loop iteration, which is typical
 for fast response applications such as video games. However, for simple point
 and click UIs; drawing only when a change occured can be much more efficient. As
-such, microUI keeps a running checksum (crc) of the context command list. With
-every `mu_begin` the crc is cleared, and with every `mu_push_command()` a simple
-hash is rolled into `ctx->crc`. This provides a deterministic number for each
-draw list. If you want to know if something new in the draw list has occured,
-you can simply store the previous crc in your application and check that against
-the `ctx->crc`. 
+such, microUI keeps a checksum (crc) of the resolved command list. During
+`mu_end()`, a hash is computed across the final commands in render order and
+stored in `ctx->crc`. This provides a deterministic number for each draw list. If
+you want to know if something new in the draw list has occured, you can simply
+store the previous crc in your application and check that against `ctx->crc`.
 
 See the [`demo`](../demo) directory for a usage example.
 
@@ -154,7 +153,7 @@ most the row and a larger button at the right, we could do the following:
 ```c
 mu_layout_row(ctx, 3, (int[]) { 30, -90, -1 }, 0);
 mu_button(ctx, "X");
-mu_textbox(ctx, buf, sizeof(buf));
+mu_textbox(ctx, buf, sizeof(buf), &idx);
 mu_button(ctx, "Submit");
 ```
 
@@ -165,7 +164,7 @@ not been called:
 ```c
 mu_layout_row(ctx, 0, NULL, 0);
 mu_layout_width(ctx, -90);
-mu_textbox(ctx, buf, sizeof(buf));
+mu_textbox(ctx, buf, sizeof(buf), &idx);
 mu_layout_width(ctx, -1);
 mu_button(ctx, "Submit");
 ```

@@ -96,12 +96,12 @@ static void test_window(mu_Context *ctx) {
     if (mu_header_ex(ctx, "Background Color", MU_OPT_EXPANDED)) {
       mu_layout_row(ctx, 2, (int[]) { -78, -1 }, 74);
       /* sliders */
-      static int idx = 0;
+      static int idx[3] = { 0, 0, 0 };
       mu_layout_begin_column(ctx);
       mu_layout_row(ctx, 2, (int[]) { 46, -1 }, 0);
-      mu_label(ctx, "Red:");   mu_slider(ctx, &bg[0], &idx, 0, 255);
-      mu_label(ctx, "Green:"); mu_slider(ctx, &bg[1], &idx, 0, 255);
-      mu_label(ctx, "Blue:");  mu_slider(ctx, &bg[2], &idx, 0, 255);
+      mu_label(ctx, "Red:");   mu_slider(ctx, &bg[0], &idx[0], 0, 255);
+      mu_label(ctx, "Green:"); mu_slider(ctx, &bg[1], &idx[1], 0, 255);
+      mu_label(ctx, "Blue:");  mu_slider(ctx, &bg[2], &idx[2], 0, 255);
       mu_layout_end_column(ctx);
       /* color preview */
       mu_Rect r = mu_layout_next(ctx);
