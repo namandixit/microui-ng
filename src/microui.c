@@ -222,7 +222,7 @@ void mu_set_focus(mu_Context *ctx, mu_Id id) {
 
 
 /* 32bit fnv-1a hash */
-#define HASH_INITIAL 2166136261
+#define HASH_INITIAL 2166136261u
 
 static void hash(mu_Id *hash, const void *data, int size) {
   const unsigned char *p = data;
@@ -437,9 +437,10 @@ static void roll_crc(mu_Context *ctx, mu_Command* cmd, int size) {
 
 
 mu_Command* mu_push_command(mu_Context *ctx, int type, int size) {
+  mu_Command *cmd;
   unused(size);
   expect(ctx->command_list.idx < MU_COMMANDLIST_SIZE);
-  mu_Command *cmd = ctx->command_list.items + ctx->command_list.idx;
+  cmd = ctx->command_list.items + ctx->command_list.idx;
   cmd->base.type = type;
   ctx->command_list.idx += 1;
   roll_crc(ctx, cmd, sizeof(*cmd));
@@ -496,8 +497,9 @@ void mu_draw_box(mu_Context *ctx, mu_Rect rect, mu_Color color) {
 
 
 static char *push_command_txt(mu_Context *ctx, const char *str, int len) {
+  char *str_dst;
   expect(ctx->command_txt.idx + len + 1 < MU_COMMANDTEXT_SIZE);
-  char *str_dst = ctx->command_txt.items + ctx->command_txt.idx;
+  str_dst = ctx->command_txt.items + ctx->command_txt.idx;
   memcpy(str_dst, str, len);
   str_dst[len] = '\0';
   ctx->command_txt.idx += (len + 1);
@@ -798,15 +800,19 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
   mu_update_control(ctx, id, r, opt | MU_OPT_HOLDFOCUS);
 
   if (ctx->focus == id) {
+    int len;
+    int n;
+    int i;
+    int needMove;
     ctx->text_edit_enable = 1;
     ctx->text_edit_last_focus = id;
     ctx->text_edit_rect = r;
 
     /* handle text input */
-    int len = (int)strlen(buf);
-    int n = mu_min(bufsz - len - 1, (int) strlen(ctx->input_text));
-    int i = *index;
-    int needMove = len - i;
+    len = (int)strlen(buf);
+    n = mu_min(bufsz - len - 1, (int) strlen(ctx->input_text));
+    i = *index;
+    needMove = len - i;
     if (n > 0) {
       if (needMove > 0) {
         memmove(buf + i + n, buf + i, (size_t)needMove);
@@ -855,11 +861,14 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
     mu_Color color = ctx->style->colors[MU_COLOR_TEXT];
     mu_Font font = ctx->style->font;
     int textw = ctx->text_width(font, buf, (*index));
-    ctx->text_edit_cursor_relative_to_rect = textw;
     int texth = ctx->text_height(font);
-    int ofx = r.w - ctx->style->padding - textw - 1;
-    int textx = r.x + mu_min(ofx, ctx->style->padding);
-    int texty = r.y + (r.h - texth) / 2;
+    int ofx;
+    int textx;
+    int texty;
+    ctx->text_edit_cursor_relative_to_rect = textw;
+    ofx = r.w - ctx->style->padding - textw - 1;
+    textx = r.x + mu_min(ofx, ctx->style->padding);
+    texty = r.y + (r.h - texth) / 2;
     mu_push_clip_rect(ctx, r);
     mu_draw_text(ctx, font, buf, -1, mu_vec2(textx, texty), color);
     mu_draw_rect(ctx, mu_rect(textx + textw, texty, 1, texth), color);
@@ -1190,13 +1199,14 @@ int mu_begin_window_ex(mu_Context *ctx, const char *title, mu_Rect rect, int opt
     mu_draw_rect(ctx, r, ctx->style->colors[MU_COLOR_TITLEBG]);
     mu_update_control(ctx, id, r, opt);
     if (id == ctx->focus && ctx->mouse_down == MU_MOUSE_LEFT) {
+      int w, h;
       /* if now is the first frame during resizing */
       if (ctx->resizing_id != id) {
         ctx->resizing_id = id;
         ctx->resize_cursor_pos = mu_vec2(ctx->mouse_pos.x - r.x, ctx->mouse_pos.y - r.y);
       }
-      int w = ctx->mouse_pos.x - rect.x + sz - ctx->resize_cursor_pos.x;
-      int h = ctx->mouse_pos.y - rect.y + sz - ctx->resize_cursor_pos.y;
+      w = ctx->mouse_pos.x - rect.x + sz - ctx->resize_cursor_pos.x;
+      h = ctx->mouse_pos.y - rect.y + sz - ctx->resize_cursor_pos.y;
       cnt->rect.w = mu_max(96, w);
       cnt->rect.h = mu_max(64, h);
     }

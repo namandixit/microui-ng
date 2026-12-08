@@ -105,7 +105,7 @@ enum {
   MU_KEY_BACKSPACE    = (1 << 3),
   MU_KEY_RETURN       = (1 << 4),
   MU_KEY_RIGHT        = (1 << 5),
-  MU_KEY_LEFT         = (1 << 6),
+  MU_KEY_LEFT         = (1 << 6)
 };
 
 
