@@ -149,6 +149,7 @@ void mu_begin(mu_Context *ctx) {
   ctx->mouse_delta.y = ctx->mouse_pos.y - ctx->last_mouse_pos.y;
   ctx->frame++;
   ctx->crc = 0;
+  ctx->text_edit_enable = 0;
 }
 
 
@@ -174,6 +175,11 @@ void mu_end(mu_Context *ctx) {
   /* unset focus if focus id was not touched this frame */
   if (!ctx->updated_focus) { ctx->focus = 0; }
   ctx->updated_focus = 0;
+  if (ctx->focus == 0 || ctx->focus != ctx->text_edit_last_focus) {
+    ctx->text_edit_enable = 0;
+  } else {
+    ctx->text_edit_enable = 1;
+  }
 
   /* bring hover root to front if mouse was pressed */
   if (ctx->mouse_pressed && ctx->next_hover_root &&
@@ -807,7 +813,6 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
   if (ctx->focus == id) {
     int len;
     int n;
-    ctx->text_edit_enable = 1;
     ctx->text_edit_last_focus = id;
     ctx->text_edit_rect = r;
 
@@ -883,10 +888,11 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
     int ofx;
     int textx;
     int texty;
-    ctx->text_edit_cursor_relative_to_rect = textw;
     ofx = r.w - ctx->style->padding - textw - 1;
     textx = r.x + mu_min(ofx, ctx->style->padding);
     texty = r.y + (r.h - texth) / 2;
+    ctx->text_edit_enable = 1;
+    ctx->text_edit_cursor_relative_to_rect = (textx + textw) - r.x;
     mu_push_clip_rect(ctx, r);
     mu_draw_text(ctx, font, buf, -1, mu_vec2(textx, texty), color);
     mu_draw_rect(ctx, mu_rect(textx + textw, texty, 1, texth), color);
