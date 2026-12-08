@@ -797,39 +797,51 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
   int opt)
 {
   int res = 0;
+  int fallback_idx;
+  if (!index) {
+    fallback_idx = (int)strlen(buf);
+    index = &fallback_idx;
+  }
   mu_update_control(ctx, id, r, opt | MU_OPT_HOLDFOCUS);
 
   if (ctx->focus == id) {
     int len;
     int n;
-    int i;
-    int needMove;
     ctx->text_edit_enable = 1;
     ctx->text_edit_last_focus = id;
     ctx->text_edit_rect = r;
 
-    /* handle text input */
+    /* clamp cursor index and align off UTF-8 continuation bytes */
     len = (int)strlen(buf);
+    if (*index < 0) { *index = 0; }
+    if (*index > len) { *index = len; }
+    while (*index > 0 && (buf[*index] & 0xc0) == 0x80) {
+      (*index)--;
+    }
+
+    /* handle text input */
     n = mu_min(bufsz - len - 1, (int) strlen(ctx->input_text));
-    i = *index;
-    needMove = len - i;
     if (n > 0) {
-      if (needMove > 0) {
-        memmove(buf + i + n, buf + i, (size_t)needMove);
+      int need_move = len - *index;
+      if (need_move > 0) {
+        memmove(buf + *index + n, buf + *index, (size_t)need_move);
       }
-      memcpy(buf + i, ctx->input_text, (size_t)n);
+      memcpy(buf + *index, ctx->input_text, (size_t)n);
       len += n;
       buf[len] = '\0';
+      *index += n;
       res |= MU_RES_CHANGE;
     }
     /* handle backspace */
-    if (ctx->key_pressed & MU_KEY_BACKSPACE && len > 0) {
+    if (ctx->key_pressed & MU_KEY_BACKSPACE && *index > 0) {
+      int prev = *index - 1;
       /* skip utf-8 continuation bytes */
-      while ((buf[--len] & 0xc0) == 0x80 && len > 0);
-      
-      (*index)--;
-      memmove(buf + (*index), buf + (*index) + 1, len - (*index) + 1);
-      buf[len] = '\0';
+      while (prev > 0 && (buf[prev] & 0xc0) == 0x80) {
+        prev--;
+      }
+      memmove(buf + prev, buf + *index, (size_t)(len - *index + 1));
+      len -= (*index - prev);
+      *index = prev;
       res |= MU_RES_CHANGE;
     }
     /* handle return */
@@ -837,16 +849,22 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
       mu_set_focus(ctx, 0);
       res |= MU_RES_SUBMIT;
     }
-    if (ctx->key_pressed & MU_KEY_LEFT)
-    {
-      (*index)--;
+    /* handle cursor movement */
+    if (ctx->key_pressed & MU_KEY_LEFT) {
+      if (*index > 0) {
+        (*index)--;
+        while (*index > 0 && (buf[*index] & 0xc0) == 0x80) {
+          (*index)--;
+        }
+      }
+    } else if (ctx->key_pressed & MU_KEY_RIGHT) {
+      if (*index < len) {
+        (*index)++;
+        while (*index < len && (buf[*index] & 0xc0) == 0x80) {
+          (*index)++;
+        }
+      }
     }
-    else if (ctx->key_pressed & MU_KEY_RIGHT)
-    {
-      (*index)++;
-    }
-    if ((*index) < 0) (*index) = 0;
-    if (*index >= len) (*index) = len;
   } else {
     int len = (int)strlen(buf);
     if (ctx->text_edit_last_focus == id) {
@@ -876,8 +894,7 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
   } else {
     mu_draw_control_text(ctx, buf, r, MU_COLOR_TEXT, opt);
   }
-  
-  (*index)+=ctx->input_text_written;
+
   return res;
 }
 
@@ -888,6 +905,9 @@ static int number_textbox(mu_Context *ctx, mu_Real *value, int *index, mu_Rect r
   ) {
     ctx->number_edit = id;
     sprintf(ctx->number_edit_buf, MU_REAL_FMT, (double)*value);
+    if (index) {
+      *index = (int)strlen(ctx->number_edit_buf);
+    }
   }
   if (ctx->number_edit == id) {
     int res = mu_textbox_raw(
