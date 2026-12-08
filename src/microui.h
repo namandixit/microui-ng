@@ -11,7 +11,7 @@
 #define MU_VERSION "2.02"
 
 #define MU_COMMANDLIST_SIZE     (8 * 1024)
-#define MU_COMMANDTEXT_SIZE     (2048)
+#define MU_COMMANDTEXT_SIZE     (64 * 1024)
 #define MU_ROOTLIST_SIZE        32
 #define MU_CONTAINERSTACK_SIZE  32
 #define MU_CLIPSTACK_SIZE       32
