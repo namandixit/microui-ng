@@ -467,6 +467,8 @@ static int compute_command_crc(mu_Context *ctx) {
         hash(&crc, &cmd->icon.id, (int)sizeof(cmd->icon.id));
         hash(&crc, &cmd->icon.color, (int)sizeof(cmd->icon.color));
         break;
+      default:
+        break;
     }
   }
   return (int)crc;
