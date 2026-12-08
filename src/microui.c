@@ -997,7 +997,9 @@ void mu_progressbar_ex(mu_Context *ctx, mu_Real percentage, const char *fmt, int
   percentage = mu_clamp(percentage, (mu_Real)0, (mu_Real)1);
   progress = base;
   progress.w = (int)((mu_Real)progress.w * percentage);
-  ctx->draw_frame(ctx, progress, MU_COLOR_PROGRESSTHUMB);
+  if (progress.w > 0) {
+    ctx->draw_frame(ctx, progress, MU_COLOR_PROGRESSTHUMB);
+  }
 
   /* draw text */
   sprintf(buf, fmt, (double)(percentage * (mu_Real)100));
