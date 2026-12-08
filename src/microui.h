@@ -32,7 +32,7 @@
 
 #ifdef __cplusplus
 extern "C" {
-#endif // __cplusplus
+#endif /* __cplusplus */
 
 enum {
   MU_CLIP_PART = 1,
@@ -62,10 +62,10 @@ enum {
   MU_COLOR_BASE,
   MU_COLOR_BASEHOVER,
   MU_COLOR_BASEFOCUS,
-  MU_COLOR_PROGRESSBASE,
-  MU_COLOR_PROGRESSTHUMB,
   MU_COLOR_SCROLLBASE,
   MU_COLOR_SCROLLTHUMB,
+  MU_COLOR_PROGRESSBASE,
+  MU_COLOR_PROGRESSTHUMB,
   MU_COLOR_MAX
 };
 
@@ -323,7 +323,7 @@ void mu_begin_panel_ex(mu_Context *ctx, const char *name, int opt);
 void mu_end_panel(mu_Context *ctx);
 
 #ifdef __cplusplus
-} // extern "C"
-#endif // __cplusplus
+} /* extern "C" */
+#endif /* __cplusplus */
 
 #endif
