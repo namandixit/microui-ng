@@ -500,7 +500,7 @@ static char *push_command_txt(mu_Context *ctx, const char *str, int len) {
   char *str_dst;
   expect(ctx->command_txt.idx + len + 1 < MU_COMMANDTEXT_SIZE);
   str_dst = ctx->command_txt.items + ctx->command_txt.idx;
-  memcpy(str_dst, str, len);
+  memcpy(str_dst, str, (size_t)len);
   str_dst[len] = '\0';
   ctx->command_txt.idx += (len + 1);
   return str_dst;
@@ -848,7 +848,7 @@ int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, int *index, mu_Id id, 
     if ((*index) < 0) (*index) = 0;
     if (*index >= len) (*index) = len;
   } else {
-    int len = strlen(buf);
+    int len = (int)strlen(buf);
     if (ctx->text_edit_last_focus == id) {
       ctx->text_edit_enable = 0;
     }
@@ -931,7 +931,7 @@ int mu_slider_ex(mu_Context *ctx, mu_Real *value, int *index, mu_Real low, mu_Re
       (ctx->mouse_down | ctx->mouse_pressed) == MU_MOUSE_LEFT)
   {
     v = low + (mu_Real)(ctx->mouse_pos.x - base.x) * (high - low) / (mu_Real)base.w;
-    if ((int)step) { v = (mu_Real)((int)(v / step + (v < 0 ? -0.5 : 0.5))) * step; }
+    if (step) { v = (mu_Real)((int)(v / step + (v / step < 0 ? -(mu_Real)0.5 : (mu_Real)0.5))) * step; }
   }
   /* clamp and store value, update res */
   *value = v = mu_clamp(v, low, high);
@@ -941,7 +941,7 @@ int mu_slider_ex(mu_Context *ctx, mu_Real *value, int *index, mu_Real low, mu_Re
   mu_draw_control_frame(ctx, id, base, MU_COLOR_BASE, opt);
   /* draw thumb */
   w = ctx->style->thumb_size;
-  x = (int)(v - low) * (base.w - w) / (int)(high - low);
+  x = (high != low) ? (int)((v - low) * (mu_Real)(base.w - w) / (high - low)) : 0;
   thumb = mu_rect(base.x + x, base.y, w, base.h);
   mu_draw_control_frame(ctx, id, thumb, MU_COLOR_BUTTON, opt);
   /* draw text  */
@@ -1193,7 +1193,7 @@ int mu_begin_window_ex(mu_Context *ctx, const char *title, mu_Rect rect, int opt
 
   /* do `resize` handle */
   if (~opt & MU_OPT_NORESIZE) {
-    int sz = ctx->style->title_height*0.30;
+    int sz = ctx->style->title_height * 3 / 10;
     mu_Id id = mu_get_id(ctx, "!resize", 7);
     mu_Rect r = mu_rect(rect.x + rect.w - sz, rect.y + rect.h - sz, sz, sz);
     mu_draw_rect(ctx, r, ctx->style->colors[MU_COLOR_TITLEBG]);
